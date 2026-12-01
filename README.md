@@ -1,5 +1,7 @@
 # Sistema de Preparo de Café Coado (V60)
 
+DAVI CAVALCANTE PEREIRA - 20250018673
+
 Este projeto modela uma bancada simples de preparo de café filtrado no método V60, dando continuidade ao domínio da Unidade I. O sistema representa equipamentos que participam da extração, como o moedor manual regulável por cliques e o coador V60 que combina massa de grão e volume de água para calcular a proporção de preparo.
 
 A organização separa os cabeçalhos da implementação e utiliza polimorfismo para tratar diferentes equipamentos da bancada de forma uniforme, garantindo gerenciamento automático de memória e verificação estática das relações entre classes em tempo de compilação.
