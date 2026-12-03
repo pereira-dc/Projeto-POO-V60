@@ -1,10 +1,8 @@
-# Sistema de Preparo de Café Coado (V60)
+# Bancada de Café Coado (V60)
 
 DAVI CAVALCANTE PEREIRA - 20250018673
 
-Este projeto modela uma bancada simples de preparo de café filtrado no método V60, dando continuidade ao domínio da Unidade I. O sistema representa equipamentos que participam da extração, como o moedor manual regulável por cliques e o coador V60 que combina massa de grão e volume de água para calcular a proporção de preparo.
-
-A organização separa os cabeçalhos da implementação e utiliza polimorfismo para tratar diferentes equipamentos da bancada de forma uniforme, garantindo gerenciamento automático de memória e verificação estática das relações entre classes em tempo de compilação.
+Projeto em C++17 que modela equipamentos e receitas de extração no método Hario V60, dando sequência ao domínio da Unidade I. O foco é organizar a hierarquia de equipamentos da bancada, gerenciar memória automaticamente com `std::unique_ptr`, validar contratos em tempo de compilação e tratar erros de domínio e de histórico genérico.
 
 ## Como compilar e rodar
 
@@ -15,17 +13,21 @@ make verifica
 make limpa
 ```
 
-## Classes do sistema
+## Estrutura do código
 
-| Classe | Papel no domínio | Forma de herança |
+| Arquivo / Classe | O que faz | Observação |
 | :--- | :--- | :--- |
-| `EquipamentoCafe` | Base comum para equipamentos da bancada, definindo o formato do resumo de preparo e exigindo cálculo de índice técnico. | Base abstrata (`R5`) |
-| `Calibravel` | Contrato para equipamentos que permitem ajuste fino de granulometria em cliques. | Interface pura (`R6`) |
-| `MoedorManual` | Representa o moedor manual (ex.: Timemore C3), controlando cliques entre 0 e 300 e calculando cliques por grama. | Concreta `final` com herança pública dupla: `EquipamentoCafe` e `Calibravel` (`R7`, `R8`) |
-| `CoadorV60` | Representa o preparo no V60 com um grão específico, calculando a razão água/café (`ml/g`). | Concreta `final` com herança pública de `EquipamentoCafe` (`R7`) |
-| `BancadaCafe` | Coleção organizada de equipamentos montados na bancada de extração. | Herança `private` de `std::vector<std::unique_ptr<EquipamentoCafe>>` (`R9`) |
+| `EquipamentoCafe` | Classe base com `resumoPreparo()` e métodos virtuais puros (`tipo`, `detalheTecnico`, `calcularIndice`). | Base abstrata, não copiável e com destrutor virtual |
+| `Calibravel` | Interface pura para equipamentos com ajuste de granulometria em cliques. | Apenas métodos virtuais puros |
+| `MoedorManual` | Modela um moedor manual (ex.: Timemore C3), limita cliques entre 0 e 300 e calcula cliques/grama. | `final`, herança pública de `EquipamentoCafe` e `Calibravel` |
+| `CoadorV60` | Modela o preparo no V60 com grão e volume de água, calculando a proporção `ml/g`. | `final`, herança pública de `EquipamentoCafe` |
+| `BancadaCafe` | Guarda os equipamentos montados na bancada via `std::unique_ptr`. | Herança privada de `std::vector` para bloquear inserção de nulos |
+| `Historico<T>` | Armazena os últimos registros (cliques ou nomes de grãos) com limite fixo. | Template de classe em `Historico.hpp` com `if constexpr` e `std::optional` |
+| `ContadorDeInstancias<T>` | Contabiliza instâncias `vivos` e `criados` separadamente por tipo concreto. | Base CRTP com construtor e destrutor protegidos |
+| `Erros.hpp` | Hierarquia `ErroCafe` -> `ErroDeConteudo` e `ErroDeAcesso`. | Derivam de `std::runtime_error` |
+| `Receita.hpp` / `Motivo.hpp` | `interpretarReceita` (retorna `std::variant`) e `exigirReceita` (lança `ErroDeConteudo`). | Compartilham a mesma regra de validação |
 
-## Saída de `make roda`
+## Exemplo de saída (`make roda`)
 
 ```text
 === 1. o acervo polimorfico ===
@@ -40,5 +42,21 @@ bancada[0]: [Coador V60] V60 Ceramica | cafe: 15.0g | grao: Sidamo, agua: 250ml 
 dentro do escopo:
 vivos=5 criados=5
 depois do escopo:
+vivos=0
+=== 4. os templates ===
+Historico<int>: ultimo=150 | media 130.0
+Historico<string>: ultimo=Sidamo | Bourbon, Geisha, Sidamo
+Moedor: vivos=1 criados=3
+Coador: vivos=2 criados=5
+=== 5. os erros ===
+receita boa: serve (15g, 250ml, 90 cliques)
+receita com 350 cliques: recusada, cliques fora do limite do moedor
+receita com 0g de cafe: recusada, sem cafe para preparar
+receita com 500ml de agua: recusada, razao agua/cafe fora do comum
+historico vazio: sem ultimo (nullopt)
+a mesma entrada (350 cliques) nas duas funcoes:
+  interpretarReceita: recusada, cliques fora do limite do moedor
+  exigirReceita: lancou "receita recusada: cliques fora do limite do moedor"
+bancada[9]: nao existe equipamento na posicao 9 (indice=9)
 vivos=0
 ```
