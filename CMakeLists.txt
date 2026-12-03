@@ -10,6 +10,8 @@ add_library(v60_lib
     src/MoedorManual.cpp
     src/CoadorV60.cpp
     src/BancadaCafe.cpp
+    src/Motivo.cpp
+    src/Receita.cpp
 )
 
 target_include_directories(v60_lib PUBLIC include)

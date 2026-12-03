@@ -1,7 +1,7 @@
 #include "v60/EquipamentoCafe.hpp"
+#include <iomanip>
 #include <sstream>
 #include <utility>
-#include <iomanip>
 
 EquipamentoCafe::EquipamentoCafe(std::string nomeEquipamento, double gramas)
     : nome(std::move(nomeEquipamento)), massaGrao(gramas) {}
