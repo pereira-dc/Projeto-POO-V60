@@ -3,20 +3,21 @@
 
 #include "v60/EquipamentoCafe.hpp"
 #include "v60/Calibravel.hpp"
+#include "v60/ContadorDeInstancias.hpp"
 #include <string>
 
-class MoedorManual final : public EquipamentoCafe, public Calibravel {
+class MoedorManual final : public EquipamentoCafe,
+                           public Calibravel,
+                           public ContadorDeInstancias<MoedorManual> {
 private:
     int cliques;
-    static int vivos;
-    static int criados;
 
 public:
     static constexpr int MIN_CLIQUES = 0;
     static constexpr int MAX_CLIQUES = 300;
 
     MoedorManual(std::string marca, double gramas, int cliquesIniciais);
-    ~MoedorManual() override;
+    ~MoedorManual() override = default;
 
     std::string tipo() const override;
     std::string detalheTecnico() const override;
@@ -26,9 +27,6 @@ public:
     int lerCliques() const override;
 
     MoedorManual& operator+=(int deltaCliques);
-
-    static int getVivos();
-    static int getCriados();
 };
 
 #endif
