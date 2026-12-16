@@ -1,3 +1,4 @@
+#include "ApresentadorTerminal.hpp"
 #include "v60/contrato.hpp"
 #include "v60/BancadaCafe.hpp"
 #include "v60/CoadorV60.hpp"
@@ -11,14 +12,8 @@
 #include <variant>
 #include <vector>
 
-static void mostrarResposta(const std::string& legenda, double gramas, double agua, int cliques) {
-    auto resposta = interpretarReceita(gramas, agua, cliques);
-    if (const Receita* r = std::get_if<Receita>(&resposta)) {
-        std::cout << legenda << ": serve (" << r->gramas << "g, " << r->aguaMl
-                  << "ml, " << r->cliques << " cliques)" << std::endl;
-    } else {
-        std::cout << legenda << ": recusada, " << descrever(std::get<MotivoRecusa>(resposta)) << std::endl;
-    }
+static void mostrarResposta(Apresentador& tela, const std::string& legenda, double gramas, double agua, int cliques) {
+    tela.mostrarMensagem(legenda + ": " + textoDaResposta(interpretarReceita(gramas, agua, cliques)));
 }
 
 int main() {
@@ -81,10 +76,11 @@ int main() {
     }
 
     std::cout << "=== 5. os erros ===" << std::endl;
-    mostrarResposta("receita boa", 15.0, 250.0, 90);
-    mostrarResposta("receita com 350 cliques", 15.0, 250.0, 350);
-    mostrarResposta("receita com 0g de cafe", 0.0, 250.0, 90);
-    mostrarResposta("receita com 500ml de agua", 15.0, 500.0, 90);
+    ApresentadorTerminal tela;
+    mostrarResposta(tela, "receita boa", 15.0, 250.0, 90);
+    mostrarResposta(tela, "receita com 350 cliques", 15.0, 250.0, 350);
+    mostrarResposta(tela, "receita com 0g de cafe", 0.0, 250.0, 90);
+    mostrarResposta(tela, "receita com 500ml de agua", 15.0, 500.0, 90);
 
     Historico<int> vazio(3);
     if (auto u = vazio.ultimo()) {
@@ -94,7 +90,7 @@ int main() {
     }
 
     std::cout << "a mesma entrada (350 cliques) nas duas funcoes:" << std::endl;
-    mostrarResposta("  interpretarReceita", 15.0, 250.0, 350);
+    mostrarResposta(tela, "  interpretarReceita", 15.0, 250.0, 350);
     try {
         exigirReceita(15.0, 250.0, 350);
     } catch (const ErroDeConteudo& e) {

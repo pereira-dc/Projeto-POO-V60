@@ -35,6 +35,9 @@ public:
 
     std::size_t tamanho() const { return itens.size(); }
 
+    // para quem precisa mostrar o historico (a janela le daqui)
+    const std::vector<T>& todos() const { return itens; }
+
     std::optional<T> ultimo() const {
         if (itens.empty()) {
             return std::nullopt;
