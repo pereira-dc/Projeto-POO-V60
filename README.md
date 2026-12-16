@@ -1,7 +1,5 @@
 # Bancada de Café Coado (V60)
 
-DAVI CAVALCANTE PEREIRA - 20250018673
-
 Projeto em C++17 que modela equipamentos e receitas de extração no método Hario V60, dando sequência ao domínio da Unidade I. O foco é organizar a hierarquia de equipamentos da bancada, gerenciar memória automaticamente com `std::unique_ptr`, validar contratos em tempo de compilação e tratar erros de domínio e de histórico genérico.
 
 ## Como compilar e rodar
@@ -25,7 +23,20 @@ make limpa
 | `Historico<T>` | Armazena os últimos registros (cliques ou nomes de grãos) com limite fixo. | Template de classe em `Historico.hpp` com `if constexpr` e `std::optional` |
 | `ContadorDeInstancias<T>` | Contabiliza instâncias `vivos` e `criados` separadamente por tipo concreto. | Base CRTP com construtor e destrutor protegidos |
 | `Erros.hpp` | Hierarquia `ErroCafe` -> `ErroDeConteudo` e `ErroDeAcesso`. | Derivam de `std::runtime_error` |
+| `Apresentador` | Contrato de quem mostra mensagens. O terminal e a janela cumprem. | Interface pura |
+| `JanelaV60` | Janela Qt com campo, dois botões, status e lista. | `QWidget` primeiro, depois `Apresentador` |
 | `Receita.hpp` / `Motivo.hpp` | `interpretarReceita` (retorna `std::variant`) e `exigirReceita` (lança `ErroDeConteudo`). | Compartilham a mesma regra de validação |
+
+## Compilar e rodar (terminal e janela)
+
+```bash
+make               # constroi v60_terminal e v60_gui
+make roda          # demonstracao do terminal
+make gui           # abre a janela Qt
+make verifica      # portao sem Qt (cmake -DV60_GUI=OFF)
+make verifica-gui  # portao com a janela ligada
+```
+Precisa do Qt 6 so para a janela: `sudo apt install qt6-base-dev`.
 
 ## Exemplo de saída (`make roda`)
 

@@ -86,3 +86,61 @@ O que o Claude errou, e como foi corrigido depois de analisar:
 2. **Teste das quebras 2 e 3 que não quebrou nada.** Na primeira tentativa o compilador não deu erro nenhum, e o certo era dar. A pasta com o código quebrado vinha depois da pasta original na linha do `g++`, então ele lia os arquivos originais, sem a quebra. Concluiu que o problema era o teste e não o código, arrumou a ordem das pastas e só aí saíram as mensagens que estão acima.
 3. **Linha de saída confusa no `main`.** Aparecia `ultimo=Sidamo, Bourbon, Geisha, Sidamo`, que parecia ter quatro grãos. Era o último e o resumo juntos. Trocou a vírgula por ` | ` pra separar.
 4. **Script de commits incompleto.** Ao simular os commits num repositório de teste, o `git status` mostrou que o `.gitignore` e o `EquipamentoCafe.cpp` que eu tinha alterado ficariam de fora de todos os commits. Acrescentou os dois no primeiro commit.
+
+---
+
+# Unidade III: o segundo front-end
+
+## 9. O que mudou de lugar no seu código para que a GUI fosse possível?
+O texto da resposta da receita. Estava dentro do `mostrarResposta` do `main` do terminal, que montava a frase "serve (...)" ou "recusada, ...". Isso não era do terminal, então foi pra `textoDaResposta` no núcleo, e agora o terminal e a janela usam a mesma função. O `main` do terminal foi pra `src/terminal/` e ganhou o `ApresentadorTerminal`, que cumpre o contrato `Apresentador` do núcleo.
+
+## 10. Como se liga e desliga a GUI?
+A opção se chama `V60_GUI`. Ligada: `cmake -B build -DV60_GUI=ON` (é o padrão, e o `make` usa). Desligada: `cmake -B build -DV60_GUI=OFF` (o `make verifica` usa). Com ela desligada o `find_package(Qt6 ...)`, o `AUTOMOC` e o alvo `v60_gui` ficam dentro do `if`, então o Qt nem é procurado.
+
+## 11. O `new` do Qt contradiz o que você aprendeu sobre posse?
+Não. São duas regras de posse. No núcleo, o `unique_ptr` é dono dos equipamentos e o `Historico` é dono dos dados. Na janela, cada widget criado com `new` recebe a janela como pai, e a janela é quem destrói. A fronteira é o `atualizarLista`: ele só copia o texto do `Historico` pra `QString` e pra lista, sem passar posse nenhuma.
+
+## 12. Por que o Qt proíbe duas bases QObject em vez de usar herança virtual?
+Porque o QObject tem identidade: nome, pai, filhos e conexões. Com duas cópias, um objeto teria dois pais e dois conjuntos de conexões, e o botão deixaria de ser "este botão". Herança virtual juntaria as cópias, mas o Qt prefere proibir a deixar o objeto sem uma identidade só.
+
+## O que o compilador disse
+
+**Quebra 1: `CMAKE_AUTOMOC` desligado** (erro na ligação, não na compilação)
+```text
+main.cpp:(.text._ZN9JanelaV60D2Ev[_ZN9JanelaV60D5Ev]+0x13): undefined reference to `vtable for JanelaV60'
+/usr/bin/ld: main.cpp:(.text._ZN9JanelaV60D2Ev[_ZN9JanelaV60D5Ev]+0x25): undefined reference to `vtable for JanelaV60'
+/usr/bin/ld: main.cpp:(.text._ZN9JanelaV60D2Ev[_ZN9JanelaV60D5Ev]+0x3b): undefined reference to `vtable for JanelaV60'
+JanelaV60.cpp:(.text+0x64): undefined reference to `vtable for JanelaV60'
+/usr/bin/ld: JanelaV60.cpp:(.text+0x76): undefined reference to `vtable for JanelaV60'
+/usr/bin/ld: CMakeFiles/v60_gui.dir/src/gui/JanelaV60.cpp.o:JanelaV60.cpp:(.text+0x8c): more undefined references to `vtable for JanelaV60' follow
+```
+
+**Quebra 2: `Apresentador` antes de `QWidget` na `JanelaV60`**
+```text
+build/v60_gui_autogen/MXUWEOXILK/moc_JanelaV60.cpp:77:48: error: 'staticMetaObject' is not a member of 'Apresentador'
+   77 |     QMetaObject::SuperData::link<Apresentador::staticMetaObject>(),
+build/v60_gui_autogen/MXUWEOXILK/moc_JanelaV60.cpp:77:65: error: no matching function for call to 'QMetaObject::SuperData::link<<expression error> >()'
+   77 |     QMetaObject::SuperData::link<Apresentador::staticMetaObject>(),
+/usr/include/x86_64-linux-gnu/qt6/QtCore/qobjectdefs.h:391:69: note: candidate: 'template<const QMetaObject& MO> static constexpr QMetaObject::SuperData QMetaObject::SuperData::link()'
+/usr/include/x86_64-linux-gnu/qt6/QtCore/qobjectdefs.h:391:69: note:   template argument deduction/substitution failed:
+build/v60_gui_autogen/MXUWEOXILK/moc_JanelaV60.cpp:77:65: error: template argument 1 is invalid
+   77 |     QMetaObject::SuperData::link<Apresentador::staticMetaObject>(),
+```
+
+**Quebra 3: classe `Duplo` derivando de `QWidget` e `QLabel`** (a primeira linha é do moc, as outras são do compilador)
+```text
+AutoMoc: src/gui/Duplo.hpp:7:1: warning: Class Duplo inherits from two QObject subclasses QWidget and QLabel. This is not supported!
+In file included from build/v60_gui_autogen/MXUWEOXILK/moc_Duplo.cpp:10,
+build/v60_gui_autogen/MXUWEOXILK/../../../src/gui/Duplo.hpp:5:7: error: direct base 'QWidget' inaccessible in 'Duplo' due to ambiguity [-Werror=inaccessible-base]
+    5 | class Duplo : public QWidget, public QLabel {
+build/v60_gui_autogen/MXUWEOXILK/moc_Duplo.cpp: In member function 'virtual const QMetaObject* Duplo::metaObject() const':
+build/v60_gui_autogen/MXUWEOXILK/moc_Duplo.cpp:83:21: error: 'QObject' is an ambiguous base of 'Duplo'
+build/v60_gui_autogen/MXUWEOXILK/moc_Duplo.cpp:83:50: error: 'QObject' is an ambiguous base of 'Duplo'
+build/v60_gui_autogen/MXUWEOXILK/moc_Duplo.cpp: In member function 'virtual void* Duplo::qt_metacast(const char*)':
+```
+As três quebras foram desfeitas, o código no repositório é o certo.
+
+## Uso de IA (Unidade III, segundo front-end)
+Usei o Claude pra montar o código do terminal separado, da janela Qt e do CMake, e pra gerar as três mensagens (g++ 13.3, Qt 6.4.2). Depois li e ajustei.
+
+O que o Claude errou, e como foi corrigido: o primeiro script que mexia no `main` do terminal procurava um comentário que eu já tinha apagado e parou no meio. Ao conferir o build, ele viu que o `main` ainda tinha o código antigo, refez a edição e comparou a saída do terminal com a de antes, que ficou igual.
